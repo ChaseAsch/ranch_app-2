@@ -1,38 +1,79 @@
 import 'package:flutter/material.dart';
-import 'home_screen.dart';
-import 'add_calf_screen.dart';
-import 'calving_records_screen.dart';
-import 'vaccinations_screen.dart';
-import 'treatments_screen.dart';
-import 'weaning_screen.dart';
-import 'sale_screen.dart';
-import 'group_screen.dart';   // ⭐ REQUIRED
+import 'package:ranch_app/theme.dart';
 
-void main() {
-  runApp(const RanchManagementApp());
+// Screens (absolute imports prevent ambiguous_import errors)
+import 'package:ranch_app/screens/home_screen.dart';
+import 'package:ranch_app/screens/add_animal_screen.dart';
+import 'package:ranch_app/screens/records_screen.dart';
+import 'package:ranch_app/screens/sales_screen.dart';
+import 'package:ranch_app/screens/groups_screen.dart';
+import 'package:ranch_app/screens/settings_screen.dart';
+import 'package:ranch_app/screens/action_launcher_screen.dart';
+
+// ⭐ REQUIRED for booster notifications
+import 'package:ranch_app/services/booster_notification_scheduler.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // ⭐ Initialize notifications + timezone database
+  await BoosterNotificationScheduler.init();
+
+  // Default theme color
+  final initialColor = RanchTheme.saddleBrownDark;
+
+  runApp(RanchLedgerApp(initialColor: initialColor));
 }
 
-class RanchManagementApp extends StatelessWidget {
-  const RanchManagementApp({super.key});
+class RanchLedgerApp extends StatefulWidget {
+  final Color initialColor;
+
+  const RanchLedgerApp({super.key, required this.initialColor});
+
+  @override
+  State<RanchLedgerApp> createState() => _RanchLedgerAppState();
+}
+
+class _RanchLedgerAppState extends State<RanchLedgerApp> {
+  late ValueNotifier<Color> themeColor;
+
+  @override
+  void initState() {
+    super.initState();
+    themeColor = ValueNotifier(widget.initialColor);
+    RanchTheme.dynamicPrimary = widget.initialColor;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Ranch Management',
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        useMaterial3: true,
-      ),
-      home: const HomeScreen(),
-      routes: {
-        '/home': (context) => const HomeScreen(),
-        '/addCalf': (context) => const AddCalfScreen(),
-        '/calvingRecords': (context) => const CalvingRecordsScreen(),
-        '/vaccinations': (context) => const VaccinationsScreen(),
-        '/treatments': (context) => const TreatmentsScreen(),
-        '/weaningRecords': (context) => const WeaningScreen(),
-        '/saleRecords': (context) => const SalesScreen(),
-        '/groups': (context) => const GroupScreen(),   // ⭐ REQUIRED
+    return ValueListenableBuilder<Color>(
+      valueListenable: themeColor,
+      builder: (context, color, _) {
+        // Update theme globally
+        RanchTheme.dynamicPrimary = color;
+
+        return MaterialApp(
+          title: 'Ranch Ledger',
+          debugShowCheckedModeBanner: false,
+
+          // Dynamic theme
+          theme: RanchTheme.theme,
+
+          // Home
+          home: const HomeScreen(),
+
+          // Routes (only screens that use named routes)
+          routes: {
+            '/add': (_) => const AddAnimalScreen(),
+            '/records': (_) => const RecordsScreen(),
+            '/sales': (_) => const SalesScreen(),
+            '/groups': (_) => const GroupsScreen(),
+            '/settings': (_) => const SettingsScreen(),
+
+            // Animal Actions launcher
+            '/actions': (_) => const ActionLauncherScreen(),
+          },
+        );
       },
     );
   }
